@@ -134,3 +134,22 @@ def test_calculator_page():
 def test_skilling_page():
     r = client.get("/skilling")
     assert r.status_code == 200 and "Skilling Outcomes Tracker" in r.text and "<!doctype html>" in r.text
+
+
+def test_v2_landing_and_insights():
+    r = client.get("/", headers={"Accept": "text/html"})
+    assert "text/html" in r.headers["content-type"] and "CSR" in r.text
+    assert client.get("/").json()["version"] == "2.0.0"
+    t = client.get("/trends", params={"by": "sector", "top": 5}).json()
+    assert len(t["categories"]) == 6 and len(t["series"][0]["amount_cr"]) == len(t["years"])
+    total = sum(sum(x for x in s["amount_cr"]) for s in t["series"])
+    assert abs(total - client.get("/").json()["total_cr"]) < 5
+    p = client.get("/states/odisha/profile").json()
+    assert p["state"].lower() == "odisha" and p["trend"] and p["top_companies_latest"]
+    assert client.get("/states/atlantis/profile").status_code == 404
+    pv = client.get("/psu-vs-private").json()
+    assert set(pv["sector_mix"]) == {"PSU", "Non-PSU"}
+    for v in ("overview", "sectors", "states", "top"):
+        r = client.get(f"/export/{v}.csv")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv"), v
+    assert "swagger-ui" in client.get("/docs").text

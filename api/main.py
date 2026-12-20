@@ -14,8 +14,11 @@ from pathlib import Path
 from typing import Literal
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+
+from api.ui import TimingCacheMiddleware, landing_page, mount_docs, to_csv_response, wants_html
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +30,9 @@ YEARS = sorted(DF.fy.cat.categories)
 LATEST = YEARS[-1]
 SECTORS = sorted(DF.sector.cat.categories)
 NON_GEO = {"PAN India", "PAN India (Central Funds)", "Not Mentioned"}
-VERSION = "1.0.0"
+VERSION = "2.0.0"
+DASHBOARD_URL = "https://india-csr-dashboard.onrender.com"
+GITHUB_URL = "https://github.com/mayankmajoka2000-tech/india-csr-spend-tracker"
 SOURCE = {
     "publisher": "Ministry of Corporate Affairs, Government of India",
     "portal": "National CSR Portal, https://www.csr.gov.in",
@@ -43,10 +48,27 @@ app = FastAPI(
         "Benchmark any Indian company's CSR spending against its peers. Data: Ministry of Corporate Affairs "
         "National CSR Portal, FY2014-15 to FY2023-24 (55,000+ companies, Rs 2.2 lakh crore), by development "
         "sector, sub-sector, state and PSU status. Also: curated unspent-CSR transfers and a livelihood & "
-        "skilling outcomes calculator. Amounts in INR crore."
+        "skilling outcomes calculator. Amounts in INR crore.\n\n"
+        f"**Live dashboard:** {DASHBOARD_URL}"
     ),
+    docs_url=None, redoc_url=None,
+    contact={"name": "Mayank Majoka", "url": GITHUB_URL, "email": "mmajokadsf27@iifmbhopal.edu.in"},
+    license_info={"name": "Open data · MCA National CSR Portal"},
+    openapi_tags=[
+        {"name": "Market", "description": "National CSR spend by year, sector, state and company."},
+        {"name": "Insights", "description": "Trends, state profiles, PSU vs private and CSV export."},
+        {"name": "Companies", "description": "Company search, profiles and peer benchmarking."},
+        {"name": "Unspent CSR", "description": "Curated Section 135(6) unspent CSR transfers."},
+        {"name": "Livelihood & skilling", "description": "Skilling outcomes case and calculator."},
+        {"name": "CSR + carbon co-funding", "description": "Blended CSR and carbon-credit finance model."},
+        {"name": "System", "description": "Service status."},
+    ],
 )
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+app.add_middleware(TimingCacheMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=800)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"],
+                   expose_headers=["X-Response-Time"])
+mount_docs(app)
 
 FY = Query(None, description=f"Financial year, e.g. {LATEST}. Default: all years.", pattern=r"^\d{4}-\d{2}$")
 
@@ -83,15 +105,38 @@ def _company(name: str) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------------------- system
-@app.get("/", tags=["System"])
-def root():
+@app.get("/", tags=["System"], summary="Service status",
+         description="JSON for API clients. Browsers get a landing page instead; add ?format=json to force JSON.")
+def root(request: Request):
+    if wants_html(request):
+        last = DF[DF.fy == LATEST]
+        cagr = (DF[DF.fy == LATEST].amount_cr.sum() / DF[DF.fy == YEARS[0]].amount_cr.sum()) ** (1 / (len(YEARS) - 1)) - 1
+        return landing_page(
+            app, request, name="India CSR Spend Tracker API", icon="₹",
+            tagline=("Ten years of India's corporate social responsibility spending from the MCA National CSR Portal: "
+                     "55,000+ companies by sector, state and PSU status, with peer benchmarking, unspent CSR, "
+                     "a skilling outcomes calculator and a CSR + carbon co-funding model."),
+            accent="#e24d8b", accent2="#d28e05",
+            stats=[("Total CSR", f"₹{DF.amount_cr.sum() / 1e5:,.2f} lakh cr", f"FY{YEARS[0]} to FY{LATEST}"),
+                   (f"FY{LATEST}", f"₹{last.amount_cr.sum():,.0f} cr", f"{last.company.nunique():,} companies"),
+                   ("Growth", f"{cagr * 100:.1f}% a year", "CAGR since FY" + YEARS[0]),
+                   ("Companies", f"{DF.company.nunique():,}", "ever reported a CSR project"),
+                   ("Sectors", str(len(SECTORS)), "Schedule VII development sectors")],
+            examples={"/companies/{name}": "/companies/TATA%20STEEL%20LIMITED",
+                      "/companies/search": "/companies/search?q=INFOSYS",
+                      "/benchmark": "/benchmark?company=INFOSYS%20LIMITED",
+                      "/states/{state}/profile": "/states/Odisha/profile",
+                      "/trends": "/trends?by=sector&top=6", "/top": "/top?limit=10",
+                      "/export/top.csv": "/export/top.csv?limit=20"},
+            links={"Open live dashboard ↗": DASHBOARD_URL, "Interactive docs": "/docs",
+                   "Co-funding calculator": "/calculator", "Skilling case": "/skilling", "GitHub ↗": GITHUB_URL},
+            sources=[SOURCE["publisher"] + ": " + SOURCE["portal"], SOURCE["basis"], SOURCE["snapshot"],
+                     "Check: " + SOURCE["check"], "Population for per-resident spend: Census of India 2011"],
+            snippet_path="/overview")
     return {"name": "India CSR Spend Tracker API", "version": VERSION, "status": "operational", "docs": "/docs",
-            "years": YEARS, "companies": int(DF.company.nunique()),
+            "dashboard": DASHBOARD_URL, "years": YEARS, "companies": int(DF.company.nunique()),
             "total_cr": _r(DF.amount_cr.sum()), "source": SOURCE,
-            "endpoints": ["/overview", "/sectors", "/states", "/companies/search", "/companies/{name}",
-                          "/benchmark", "/top", "/unspent", "/livelihood/case", "/livelihood/evaluate",
-                          "/cofunding/defaults", "/cofunding/model", "/cofunding/scenarios",
-                          "/calculator", "/skilling"]}
+            "endpoints": sorted({r.path for r in app.routes if getattr(r, "include_in_schema", False)} - {"/"})}
 
 
 @app.get("/health", tags=["System"])
@@ -451,3 +496,96 @@ def skilling_page():
          summary="Interactive co-funding calculator (opens in a browser)")
 def calculator():
     return _CALC_PAGE
+
+
+# ------------------------------------------------------------------------------- v2 insights
+def _state_match(name: str) -> str:
+    cats = [str(c) for c in DF.state.cat.categories] if hasattr(DF.state, "cat") else sorted(DF.state.astype(str).unique())
+    for c in cats:
+        if c.lower() == name.lower():
+            return c
+    hits = [c for c in cats if name.lower() in c.lower()]
+    if len(hits) == 1:
+        return hits[0]
+    raise HTTPException(404, {"error": f"No state matching '{name}'", "did_you_mean": hits[:8]})
+
+
+@app.get("/trends", tags=["Insights"], summary="Year-by-year spend for the top sectors or states",
+         description="A year x category matrix, ready for a stacked or line chart. Categories outside the top N are "
+                     "summed into 'Others'.")
+def trends(by: Literal["sector", "state", "psu"] = "sector", top: int = Query(8, ge=1, le=30),
+           psu: Literal["PSU", "Non-PSU"] | None = None):
+    d = DF if psu is None else DF[DF.psu == psu]
+    keep = list(d.groupby(by, observed=True).amount_cr.sum().sort_values(ascending=False).head(top).index.astype(str))
+    piv = d.assign(k=d[by].astype(str).where(d[by].astype(str).isin(keep), "Others")) \
+        .pivot_table(index="fy", columns="k", values="amount_cr", aggfunc="sum", observed=True).fillna(0)
+    cols = keep + (["Others"] if "Others" in piv.columns else [])
+    return {"by": by, "psu": psu or "all", "years": [str(y) for y in piv.index], "categories": cols,
+            "series": [{"name": c, "amount_cr": [_r(v) for v in piv[c].tolist()]} for c in cols],
+            "unit": "INR crore"}
+
+
+@app.get("/states/{state}/profile", tags=["Insights"], summary="One state's CSR story in one call",
+         description="Total and per-resident spend, trend, sector mix, largest funders (latest year) and PSU share. "
+                     "Accepts partial names, e.g. `odisha`.")
+def state_profile(state: str):
+    st = _state_match(state)
+    d = DF[DF.state == st]
+    trend = d.groupby("fy", observed=True).amount_cr.sum()
+    last = d[d.fy == LATEST]
+    nat = DF[~DF.state.isin(NON_GEO)].groupby("state", observed=True).amount_cr.sum().sort_values(ascending=False)
+    pop = POP.get(st.lower())
+    tot = float(d.amount_cr.sum())
+    return {"state": st, "total_cr_all_years": _r(tot),
+            "rank_among_states": int(list(nat.index).index(st)) + 1 if st in nat.index else None,
+            "inr_per_resident_all_years": _r(tot * 1e7 / pop, 1) if pop else None,
+            "psu_share": _r(float(d[d.psu == "PSU"].amount_cr.sum()) / tot, 4) if tot else None,
+            "trend": [{"fy": str(k), "amount_cr": _r(v)} for k, v in trend.items()],
+            "sectors": _share(d.groupby("sector", observed=True).amount_cr.sum())[:10],
+            "top_companies_latest": [{"company": c, "amount_cr": _r(v)} for c, v in
+                                     last.groupby("company", observed=True).amount_cr.sum()
+                                     .sort_values(ascending=False).head(10).items()],
+            "latest_fy": LATEST, "population_2011": int(pop) if pop else None}
+
+
+@app.get("/psu-vs-private", tags=["Insights"], summary="How PSU and private CSR differ",
+         description="Spend, company count and average spend per company by year, plus each group's sector mix.")
+def psu_vs_private(fy: str | None = FY):
+    years = []
+    for y in YEARS:
+        g = DF[DF.fy == y]
+        row = {"fy": y}
+        for p in ("PSU", "Non-PSU"):
+            x = g[g.psu == p]
+            n = int(x.company.nunique())
+            row[p] = {"amount_cr": _r(x.amount_cr.sum()), "companies": n,
+                      "avg_per_company_cr": _r(x.amount_cr.sum() / n, 3) if n else None}
+        years.append(row)
+    d = _fy(fy)
+    return {"years": years, "fy_for_mix": fy or "all",
+            "sector_mix": {p: _share(d[d.psu == p].groupby("sector", observed=True).amount_cr.sum())
+                           for p in ("PSU", "Non-PSU")}}
+
+
+@app.get("/export/{view}.csv", tags=["Insights"], summary="Download sectors, states, top spenders or overview as CSV",
+         description="`view` is one of overview, sectors, states, top. Takes the same filters as that endpoint.")
+def export(view: Literal["overview", "sectors", "states", "top"], fy: str | None = FY,
+           sector: str | None = None, state: str | None = None, psu: Literal["PSU", "Non-PSU"] | None = None,
+           limit: int = Query(200, ge=1, le=5000)):
+    if view == "overview":
+        rows = overview()["years"]
+    elif view == "sectors":
+        rows = sectors(fy=fy, level="sector", psu=psu)["items"]
+    elif view == "states":
+        rows = states(fy=fy, sector=sector)["items"]
+    else:
+        d = _fy(fy or LATEST)
+        if sector:
+            d = d[d.sector == sector]
+        if state:
+            d = d[d.state.astype(str).str.lower() == state.lower()]
+        if psu:
+            d = d[d.psu == psu]
+        s = d.groupby("company", observed=True).amount_cr.sum().sort_values(ascending=False).head(limit)
+        rows = [{"rank": i + 1, "company": c, "amount_cr": _r(v), "fy": fy or LATEST} for i, (c, v) in enumerate(s.items())]
+    return to_csv_response(rows, f"india-csr-{view}.csv")

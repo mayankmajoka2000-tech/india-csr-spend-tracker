@@ -131,3 +131,9 @@ Deploy: `render.yaml` (Render free tier) or `Dockerfile`.
 
 ---
 *Mayank Majoka, October 2026. Data © Ministry of Corporate Affairs, Government of India.*
+
+## v2.0 (Dec 2026)
+
+- Landing page at `/` for browsers (API clients still get JSON), dark-themed `/docs` and `/redoc`.
+- New: `/trends`, `/states/{state}/profile`, `/psu-vs-private`, `/export/{overview|sectors|states|top}.csv`.
+- Live dashboard: https://india-csr-dashboard.onrender.com (source in `dashboard/`).

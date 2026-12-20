@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India CSR Spend Dashboard</title>
+<meta name="description" content="Ten years of India's CSR spending by sector, state, company and PSU status, from the MCA National CSR Portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b0d11;--surface:#15181e;--surface2:#1c2028;--line:#292e38;--grid:#242932;--ink:#eef1f5;--ink2:#a9b1bd;--ink3:#727b88;--accent:#e24d8b;--accent2:#d28e05;--good:#0aac23;--warn:#d28e05;--bad:#eb6263;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}
+a{color:#7cb7ff;text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1320px;margin:0 auto;padding:24px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#e24d8b,#d28e05);display:grid;place-items:center;font:700 21px 'Space Grotesk';color:#fff}
+h1{font:700 26px 'Space Grotesk',Inter,sans-serif;margin:0;letter-spacing:-.02em}.sub{color:var(--ink2);margin-top:2px}
+.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);padding:7px 12px;border-radius:999px;color:var(--ink2);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}.dot.ok{background:var(--good);box-shadow:0 0 0 3px rgba(10,172,35,.18)}.dot.err{background:var(--bad)}
+.btn{background:var(--surface2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px;display:inline-block}
+.btn:hover{border-color:var(--accent);text-decoration:none}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(21,24,30,.92);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:18px;position:sticky;top:8px;z-index:5;backdrop-filter:blur(8px)}
+.filters label{color:var(--ink3);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-right:-4px}
+select,input[type=search]{background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:13px;max-width:280px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset:auto -30px -40px auto;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(226,77,139,.13),transparent 70%)}
+.kpi .k{color:var(--ink3);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font:700 30px 'Space Grotesk';margin-top:6px;letter-spacing:-.02em}.kpi .n{color:var(--ink2);font-size:12.5px;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.card h2{font-size:15px;margin:0;font-weight:600}.card .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.note{color:var(--ink3);font-size:12px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media(max-width:980px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+.chart{position:relative;height:320px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:-4px 0 10px;color:var(--ink2);font-size:12.5px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{background:none;border:0;color:var(--ink2);padding:5px 10px;border-radius:7px;cursor:pointer;font:inherit;font-size:12.5px}.seg button.on{background:var(--line);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--ink3);font-weight:500;text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--surface)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}td{padding:9px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+tbody tr:hover{background:var(--surface2)}.tbl{overflow:auto;max-height:460px}
+.clk tbody tr{cursor:pointer}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;min-width:60px}.bar b{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.pbox{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px 12px}.pbox .k{color:var(--ink3);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}.pbox .v{font:700 19px 'Space Grotesk';margin-top:2px}
+.sugg{position:absolute;z-index:20;background:var(--surface2);border:1px solid var(--line);border-radius:10px;margin-top:4px;min-width:320px;max-height:300px;overflow:auto;display:none}
+.sugg div{padding:8px 12px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:10px}.sugg div:hover{background:var(--line)}
+.callout{background:linear-gradient(135deg,rgba(226,77,139,.12),rgba(210,142,5,.06));border:1px solid rgba(226,77,139,.35);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:12px}
+.loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:100;color:var(--ink2);text-align:center;padding:20px}
+.spin{width:42px;height:42px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tool{display:block;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink)}.tool:hover{border-color:var(--accent);text-decoration:none}.tool b{display:block;margin-bottom:2px}
+footer{margin-top:28px;color:var(--ink3);font-size:12.5px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="loader" id="loader"><div class="spin"></div><div><b style="color:var(--ink)">Loading live data…</b><br><span id="loadmsg">Connecting to the India CSR Spend API. If it has been idle, the free server takes 30–60 seconds to wake up.</span></div></div>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">₹</div><div><h1>India CSR Spend Dashboard</h1><div class="sub">Corporate social responsibility spending under Section 135, MCA National CSR Portal</div></div></div>
+  <div class="status"><span class="pill"><span class="dot" id="apidot"></span><span id="apitxt">Connecting…</span></span><a class="btn" id="csv" href="#">⬇ Top spenders CSV</a><a class="btn" href="https://india-csr-spend-api.onrender.com/docs" target="_blank" rel="noopener">API docs ↗</a></div>
+</header>
+
+<div class="filters">
+  <label>Year</label><select id="fFy"><option value="">All years</option></select>
+  <label>Company type</label><select id="fPsu"><option value="">All</option><option value="PSU">PSU</option><option value="Non-PSU">Private (non-PSU)</option></select>
+  <label>Sector</label><select id="fSec"><option value="">All sectors</option></select>
+  <span style="position:relative"><input type="search" id="q" placeholder="Search a company, e.g. Infosys" autocomplete="off"><div class="sugg" id="sugg"></div></span>
+  <button class="btn" id="reset">Reset</button>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="grid">
+  <div class="card s7"><div class="h"><h2>CSR spend by year</h2><span class="note">₹ crore · PSU vs private companies</span></div><div class="legend"><span><i style="background:#338ced"></i>Private (non-PSU)</span><span><i style="background:#e76624"></i>PSU</span></div><div class="chart"><canvas id="cYear"></canvas></div></div>
+  <div class="card s5"><div class="h"><h2>Where the money goes</h2><span class="note" id="secNote">₹ crore by Schedule VII sector · click to filter</span></div><div class="chart" style="height:350px"><canvas id="cSec"></canvas></div></div>
+
+  <div class="card s12"><div class="h"><h2>How sector priorities shifted</h2><span class="note">₹ crore per year, top 6 sectors</span></div><div class="legend" id="lgTr"></div><div class="chart" style="height:300px"><canvas id="cTr"></canvas></div></div>
+
+  <div class="card s7"><div class="h"><h2>Spend by state</h2><div class="seg" id="stSeg"><button data-k="amount_cr" class="on">Total ₹ crore</button><button data-k="inr_per_resident">₹ per resident</button></div></div><div class="note" style="margin:-4px 0 8px" id="stNote"></div><div class="chart" style="height:420px"><canvas id="cSt"></canvas></div></div>
+  <div class="card s5"><div class="h"><h2>State profile</h2><span class="note">click a state bar</span></div><div id="sprof" class="note">Loading…</div></div>
+
+  <div class="card s6"><div class="h"><h2>Largest CSR spenders</h2><span class="note" id="topNote"></span></div><div class="tbl clk"><table id="top"><thead><tr><th>#</th><th>Company</th><th class="num">₹ crore</th><th></th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card s6"><div class="h"><h2>Company profile &amp; peer benchmark</h2><span class="note" id="cNote">click a company or search above</span></div><div id="cprof"></div><div class="chart" style="height:260px;display:none" id="bmWrap"><canvas id="cBm"></canvas></div></div>
+
+  <div class="card s8"><div class="h"><h2>Unspent CSR moved to Unspent CSR Accounts</h2><span class="note">curated company disclosures, Section 135(6)</span></div><div class="tbl"><table id="uns"><thead><tr><th>Company</th><th>FY</th><th>Type</th><th class="num">Obligation ₹ cr</th><th class="num">Spent</th><th class="num">Unspent</th><th>Unspent share</th><th>Source</th></tr></thead><tbody></tbody></table></div><div class="callout" id="unsRule"></div></div>
+  <div class="card s4"><div class="h"><h2>Tools in this API</h2></div><div class="tools" style="grid-template-columns:1fr">
+    <a class="tool" href="https://india-csr-spend-api.onrender.com/calculator" target="_blank" rel="noopener"><b>CSR + carbon co-funding calculator ↗</b><span class="note">Blend CSR grants with carbon-credit revenue for a farm or forestry project.</span></a>
+    <a class="tool" href="https://india-csr-spend-api.onrender.com/skilling" target="_blank" rel="noopener"><b>Skilling outcomes case ↗</b><span class="note">Cost per placement and income gains from a real PSU-funded skill institute.</span></a>
+    <a class="tool" href="https://india-csr-spend-api.onrender.com/docs#/Companies/benchmark_benchmark_get" target="_blank" rel="noopener"><b>Benchmark any company ↗</b><span class="note">Compare its sector mix with the top 100, all PSUs or named peers.</span></a></div></div>
+</div>
+<footer><span>Data: <a href="https://india-csr-spend-api.onrender.com" target="_blank" rel="noopener">India CSR Spend Tracker API</a> · Ministry of Corporate Affairs, National CSR Portal (csr.gov.in) · per-resident spend uses Census 2011</span><span>Built by Mayank Majoka · <a href="https://github.com/mayankmajoka2000-tech/india-csr-spend-tracker" target="_blank" rel="noopener">GitHub</a></span></footer>
+</div>
+<script>
+const API=(new URLSearchParams(location.search).get('api'))||'https://india-csr-spend-api.onrender.com';
+const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23'],GRID='#242932',SURF='#15181e';
+const NONGEO=['PAN India','PAN India (Central Funds)','Not Mentioned'];
+Chart.defaults.color='#a9b1bd';Chart.defaults.font.family='Inter';Chart.defaults.font.size=12;Chart.defaults.borderColor=GRID;
+const tipCfg={backgroundColor:'#0b0d10',borderColor:'#292e38',borderWidth:1,padding:10,cornerRadius:8,titleColor:'#eef1f5',bodyColor:'#a9b1bd',boxPadding:4};
+const fmt=(n,d=0)=>n==null||isNaN(n)?'—':Number(n).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pct=(n,d=1)=>n==null?'—':fmt(n*100,d)+'%';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tc=s=>String(s||'').toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()).replace(/\bLtd\b/g,'Ltd');
+let OV,PVP,charts={},stK='amount_cr',ST=null,selState=null,selCo=null;
+function draw(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)}
+const cache={};
+async function get(path,tries=5){if(cache[path])return cache[path];for(let i=0;i<tries;i++){try{const r=await fetch(API+path);if(r.ok){const j=await r.json();cache[path]=j;return j}if(r.status<500&&r.status!==429)throw new Error((await r.json()).detail?.error||r.statusText)}catch(e){if(i===tries-1||String(e).includes('No '))throw e}if(window.loadmsg)loadmsg.textContent='Server is waking up… retrying ('+(i+1)+'/'+tries+')';await new Promise(r=>setTimeout(r,8000))}throw new Error('API unreachable')}
+const qs=o=>{const p=Object.entries(o).filter(([k,v])=>v!=null&&v!=='');return p.length?'?'+p.map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'):''};
+function opts(extra={},tip={}){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tipCfg,callbacks:tip}},...extra}}
+const val=(o={})=>({grid:{color:GRID,drawTicks:false},border:{display:false},ticks:{padding:8,maxRotation:0,autoSkipPadding:12,callback:v=>fmt(v)},...o});
+const cat=(o={})=>({grid:{display:false},border:{color:'#3a404b'},ticks:{maxRotation:0,autoSkipPadding:8},...o});
+
+async function init(){
+  try{[OV,PVP]=await Promise.all([get('/overview'),get('/psu-vs-private')])}
+  catch(e){apidot.className='dot err';apitxt.textContent='API offline';loadmsg.innerHTML='Could not reach the API. <a href="" onclick="location.reload()">Try again</a>';return}
+  const years=OV.years.map(y=>y.fy);
+  years.slice().reverse().forEach(y=>fFy.insertAdjacentHTML('beforeend',`<option value="${y}">FY ${y}</option>`));
+  const secs=await get('/sectors');secs.items.forEach(s=>fSec.insertAdjacentHTML('beforeend',`<option>${esc(s.name)}</option>`));
+  apidot.className='dot ok';apitxt.textContent='Live · FY'+years[0]+' to FY'+years[years.length-1];
+  fFy.onchange=fPsu.onchange=fSec.onchange=render;
+  reset.onclick=()=>{fFy.value=fPsu.value=fSec.value='';render()};
+  stSeg.querySelectorAll('button').forEach(b=>b.onclick=()=>{stK=b.dataset.k;stSeg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawStates()});
+  setupSearch();unspent();
+  await render();loader.style.display='none';
+}
+
+async function render(){
+  const fy=fFy.value,psu=fPsu.value,sec=fSec.value,last=OV.years[OV.years.length-1].fy;
+  const [S,T,TR,STS]=await Promise.all([get('/sectors'+qs({fy,psu})),get('/top'+qs({fy:fy||last,sector:sec,psu,limit:25})),get('/trends'+qs({by:'sector',top:6,psu})),get('/states'+qs({fy,sector:sec}))]);
+  ST=STS;
+  // KPIs
+  const yr=fy?OV.years.find(y=>y.fy===fy):null, tot=sec?(S.items.find(i=>i.name===sec)?.amount_cr||0):S.total_cr;
+  const lastY=OV.years[OV.years.length-1];
+  kpis.innerHTML=[
+    ['CSR spend','₹'+(tot>=1e5?fmt(tot/1e5,2)+' lakh cr':fmt(tot)+' cr'),(fy?'FY '+fy:'all 10 years')+(psu?' · '+(psu==='PSU'?'PSUs':'private'):'')+(sec?' · '+sec:'')],
+    ['Companies',fmt(T.companies_in_filter),'with CSR spend in FY '+(fy||last)],
+    [fy?'Growth that year':'Growth','',''],
+    ['PSU share',pct((yr||lastY).psu_share),'of spend in FY '+(fy||lastY.fy)],
+    ['Top 5 states',pct(STS.top5_states_share_of_located_spend,0),'of spend that has a location'],
+  ].map(([k,v,n],i)=>{if(i===2){if(fy){v=yr.yoy==null?'—':pct(yr.yoy);n='vs previous year'}else{v=pct(OV.cagr);n='a year since FY'+OV.years[0].fy}}return `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`}).join('');
+
+  // year chart
+  draw('cYear',{type:'bar',data:{labels:PVP.years.map(y=>y.fy),datasets:[['Non-PSU','Private (non-PSU)','#338ced'],['PSU','PSU','#e76624']].map(([k,l,c])=>({label:l,data:PVP.years.map(y=>y[k].amount_cr),
+    backgroundColor:PVP.years.map(y=>!fy||y.fy===fy?c:c+'55'),borderColor:SURF,borderWidth:{top:2},borderRadius:4,borderSkipped:'bottom',maxBarThickness:46}))},
+    options:opts({interaction:{mode:'index',intersect:false},scales:{x:cat({stacked:true}),y:val({stacked:true})},onClick:(e,el)=>{if(el.length){const f=PVP.years[el[0].index].fy;fFy.value=fFy.value===f?'':f;render()}},onHover:(e,el)=>e.native.target.style.cursor=el.length?'pointer':'default'},
+      {label:c=>`${c.dataset.label}: ₹${fmt(c.raw)} cr`,footer:it=>{const y=PVP.years[it[0].dataIndex];return 'Total ₹'+fmt(y.PSU.amount_cr+y['Non-PSU'].amount_cr)+' cr · avg PSU ₹'+fmt(y.PSU.avg_per_company_cr,1)+' cr vs private ₹'+fmt(y['Non-PSU'].avg_per_company_cr,2)+' cr'}})});
+
+  // sectors
+  const si=S.items.slice(0,12);
+  draw('cSec',{type:'bar',data:{labels:si.map(s=>s.name.length>30?s.name.slice(0,29)+'…':s.name),datasets:[{data:si.map(s=>s.amount_cr),backgroundColor:si.map(s=>!sec||s.name===sec?'#e24d8b':'#e24d8b55'),borderRadius:4,borderSkipped:'start',maxBarThickness:20}]},
+    options:opts({indexAxis:'y',scales:{x:val(),y:cat({ticks:{autoSkip:false,font:{size:11}}})},onClick:(e,el)=>{if(el.length){const n=si[el[0].index].name;fSec.value=fSec.value===n?'':n;render()}},onHover:(e,el)=>e.native.target.style.cursor=el.length?'pointer':'default'},
+      {title:it=>si[it[0].dataIndex].name,label:c=>`₹${fmt(c.raw)} cr · ${pct(si[c.dataIndex].share)} of spend`})});
+
+  // trends
+  const cols=TR.categories.map((c,i)=>c==='Others'?'#727b88':PAL[i]);
+  lgTr.innerHTML=TR.categories.map((c,i)=>`<span><i style="background:${cols[i]}"></i>${esc(c)}</span>`).join('');
+  draw('cTr',{type:'line',data:{labels:TR.years,datasets:TR.series.map((s,i)=>({label:s.name,data:s.amount_cr,borderColor:cols[i],backgroundColor:cols[i],borderWidth:2,pointRadius:2.5,pointHoverRadius:6,pointBorderColor:SURF,pointBorderWidth:2,tension:.25}))},
+    options:opts({interaction:{mode:'index',intersect:false},scales:{x:cat(),y:val()}},{label:c=>`${c.dataset.label}: ₹${fmt(c.raw)} cr`})});
+
+  drawStates();
+  topNote.textContent='FY '+(fy||last)+(sec?' · '+sec:'')+(psu?' · '+psu:'')+' · top 25 hold '+pct(T.top_n_share,0);
+  csv.href=API+'/export/top.csv'+qs({fy:fy||last,sector:sec,psu,limit:500});
+  document.querySelector('#top tbody').innerHTML=T.items.map(r=>`<tr data-c="${esc(r.company)}"><td>${r.rank}</td><td><b>${esc(tc(r.company))}</b></td><td class="num">${fmt(r.amount_cr,1)}</td><td style="width:30%"><div class="bar"><b style="width:${r.amount_cr/T.items[0].amount_cr*100}%"></b></div></td></tr>`).join('');
+  document.querySelectorAll('#top tbody tr').forEach(tr=>tr.onclick=()=>company(tr.dataset.c));
+  if(!selCo&&T.items[0])company(T.items[0].company);
+  if(!selState){const g=ST.items.find(i=>!NONGEO.includes(i.state));if(g)stateProfile(g.state)}
+}
+
+function drawStates(){
+  const items=ST.items.filter(i=>!NONGEO.includes(i.state)&&(stK==='amount_cr'||i.inr_per_resident!=null)).sort((a,b)=>(b[stK]||0)-(a[stK]||0)).slice(0,18);
+  stNote.textContent=pct(ST.not_location_specific_share,0)+' of spend is "PAN India" or not mentioned and cannot be placed in a state'+(stK==='inr_per_resident'?' · per resident uses Census 2011 population':'');
+  draw('cSt',{type:'bar',data:{labels:items.map(i=>i.state),datasets:[{data:items.map(i=>i[stK]),backgroundColor:items.map(i=>i.state===selState?'#eef1f5':'#d28e05'),borderRadius:4,borderSkipped:'start',maxBarThickness:18}]},
+    options:opts({indexAxis:'y',scales:{x:val({ticks:{maxRotation:0,callback:v=>stK==='amount_cr'?fmt(v):'₹'+fmt(v)}}),y:cat({ticks:{autoSkip:false,font:{size:11}}})},onClick:(e,el)=>{if(el.length)stateProfile(items[el[0].index].state)},onHover:(e,el)=>e.native.target.style.cursor=el.length?'pointer':'default'},
+      {label:c=>{const i=items[c.dataIndex];return [`₹${fmt(i.amount_cr)} cr · ${pct(i.share)} of total`,i.inr_per_resident!=null?`₹${fmt(i.inr_per_resident)} per resident`:'']}})});
+}
+
+async function stateProfile(s){
+  selState=s;drawStates();sprof.innerHTML='Loading…';
+  try{const p=await get('/states/'+encodeURIComponent(s)+'/profile');
+    const mx=Math.max(...p.trend.map(t=>t.amount_cr));
+    sprof.innerHTML=`<div style="font:700 20px 'Space Grotesk';color:var(--ink)">${esc(p.state)}</div>
+    <div class="prof"><div class="pbox"><div class="k">10-year CSR</div><div class="v">₹${fmt(p.total_cr_all_years)} cr</div><div class="note">rank ${p.rank_among_states??'—'} among states</div></div>
+    <div class="pbox"><div class="k">Per resident</div><div class="v">${p.inr_per_resident_all_years!=null?'₹'+fmt(p.inr_per_resident_all_years):'—'}</div><div class="note">10 years, Census 2011</div></div>
+    <div class="pbox"><div class="k">From PSUs</div><div class="v">${pct(p.psu_share,0)}</div><div class="note">share of state's CSR</div></div></div>
+    <div class="note" style="margin-bottom:4px">Trend, FY${p.trend[0].fy} to FY${p.trend[p.trend.length-1].fy}</div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:54px;margin-bottom:12px">${p.trend.map(t=>`<div title="FY ${t.fy}: ₹${fmt(t.amount_cr)} cr" style="flex:1;background:#d28e05;border-radius:3px 3px 0 0;height:${Math.max(3,t.amount_cr/mx*100)}%"></div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;color:var(--ink2);font-size:12.5px"><div><b style="color:var(--ink)">Top sectors</b>${p.sectors.slice(0,5).map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px"><span>${esc(x.name.split(',')[0])}</span><span>${pct(x.share,0)}</span></div>`).join('')}</div>
+    <div><b style="color:var(--ink)">Top funders, FY ${p.latest_fy}</b>${p.top_companies_latest.slice(0,5).map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px"><span>${esc(tc(x.company).slice(0,26))}</span><span>₹${fmt(x.amount_cr)}</span></div>`).join('')}</div></div>`;
+  }catch(e){sprof.textContent='No profile for '+s}
+}
+
+async function company(name){
+  selCo=name;cNote.textContent='loading…';cprof.innerHTML='';bmWrap.style.display='none';
+  try{const p=await get('/companies/'+encodeURIComponent(name));
+    const mx=Math.max(...p.trend.map(t=>t.amount_cr));
+    cNote.textContent=p.psu+' · all years';
+    cprof.innerHTML=`<div style="font:700 19px 'Space Grotesk'">${esc(tc(p.company))}</div>
+    <div class="prof"><div class="pbox"><div class="k">Total CSR</div><div class="v">₹${fmt(p.total_cr)} cr</div><div class="note">${fmt(p.projects)} projects</div></div>
+    <div class="pbox"><div class="k">Top sector</div><div class="v" style="font-size:14px">${esc(p.sectors[0]?.name||'—')}</div><div class="note">${pct(p.sectors[0]?.share,0)} of its CSR</div></div>
+    <div class="pbox"><div class="k">Top state</div><div class="v" style="font-size:14px">${esc(p.states[0]?.name||'—')}</div><div class="note">${pct(p.states[0]?.share,0)}</div></div></div>
+    <div style="display:flex;align-items:flex-end;gap:4px;height:46px;margin-bottom:6px">${p.trend.map(t=>`<div title="FY ${t.fy}: ₹${fmt(t.amount_cr,1)} cr" style="flex:1;background:#e24d8b;border-radius:3px 3px 0 0;height:${Math.max(3,t.amount_cr/mx*100)}%"></div>`).join('')}</div>
+    <div class="note" id="bmNote">Comparing its latest-year sector mix with the top 100 spenders…</div>`;
+    try{const b=await get('/benchmark?company='+encodeURIComponent(p.company));
+      const sc=b.sector_comparison.slice(0,7);bmWrap.style.display='block';
+      bmNote.innerHTML=`FY ${b.fy}: ₹${fmt(b.company_total_cr,1)} cr, rank <b>${fmt(b.rank_among_all_companies)}</b> of all companies. Most over-weight: <b>${esc(b.most_overweight.sector)}</b> (+${b.most_overweight.pp} pp vs ${esc(b.peer_group)}).`;
+      draw('cBm',{type:'bar',data:{labels:sc.map(s=>s.sector.split(',')[0]),datasets:[{label:'This company',data:sc.map(s=>s.company_share*100),backgroundColor:'#e24d8b',borderRadius:4,maxBarThickness:12},{label:'Top 100 peers',data:sc.map(s=>s.peer_share*100),backgroundColor:'#338ced',borderRadius:4,maxBarThickness:12}]},
+        options:{...opts({indexAxis:'y',interaction:{mode:'index',intersect:false,axis:'y'},scales:{x:val({ticks:{callback:v=>v+'%'}}),y:cat({ticks:{autoSkip:false,font:{size:11}}})}},{label:c=>`${c.dataset.label}: ${fmt(c.raw,1)}%`}),plugins:{legend:{display:true,position:'bottom',labels:{boxWidth:10,boxHeight:10}},tooltip:{...tipCfg,callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.raw,1)}%`}}}}});
+    }catch(e){bmNote.textContent='No CSR reported in the latest year, so no peer benchmark.'}
+  }catch(e){cNote.textContent='';cprof.innerHTML='<div class="note">'+esc(e.message)+'</div>'}
+}
+
+function setupSearch(){
+  let t;q.oninput=()=>{clearTimeout(t);const v=q.value.trim();if(v.length<3){sugg.style.display='none';return}
+    t=setTimeout(async()=>{try{const r=await get('/companies/search?limit=10&q='+encodeURIComponent(v));sugg.innerHTML=r.items.map(i=>`<div data-c="${esc(i.company)}"><span>${esc(tc(i.company))}</span><span class="note">₹${fmt(i.total_cr_all_years)} cr</span></div>`).join('')||'<div class="note">No match</div>';sugg.style.display='block';
+      sugg.querySelectorAll('[data-c]').forEach(d=>d.onclick=()=>{sugg.style.display='none';q.value=tc(d.dataset.c);company(d.dataset.c);cprof.scrollIntoView({behavior:'smooth',block:'center'})})}catch(e){}},250)};
+  document.addEventListener('click',e=>{if(!sugg.contains(e.target)&&e.target!==q)sugg.style.display='none'});
+}
+
+async function unspent(){
+  try{const u=await get('/unspent');unsRule.innerHTML='<b>Rule:</b> '+esc(u.rule)+' <span class="note">'+esc(u.coverage_note)+'</span>';
+    document.querySelector('#uns tbody').innerHTML=u.items.map(r=>`<tr><td><b>${esc(r.company)}</b><div class="note">${esc(r.reason)}</div></td><td>${esc(r.fy)}</td><td>${esc(r.psu)}</td><td class="num">${fmt(r.obligation_cr,1)}</td><td class="num">${fmt(r.spent_cr,1)}</td><td class="num">${fmt(r.unspent_transferred_cr,1)}</td>
+      <td style="min-width:110px"><div style="display:flex;gap:6px;align-items:center"><div class="bar" style="flex:1"><b style="width:${Math.min(100,r.unspent_share_of_obligation*100)}%;background:#d28e05"></b></div><span class="note">${pct(r.unspent_share_of_obligation,0)}</span></div></td><td><a href="${esc(r.source_url)}" target="_blank" rel="noopener">link ↗</a></td></tr>`).join('');
+  }catch(e){}
+}
+init();
+</script>
+</body>
+</html>
