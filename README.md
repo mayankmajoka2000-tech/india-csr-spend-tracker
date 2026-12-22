@@ -136,4 +136,4 @@ Deploy: `render.yaml` (Render free tier) or `Dockerfile`.
 
 - Landing page at `/` for browsers (API clients still get JSON), dark-themed `/docs` and `/redoc`.
 - New: `/trends`, `/states/{state}/profile`, `/psu-vs-private`, `/export/{overview|sectors|states|top}.csv`.
-- Live dashboard: https://india-csr-dashboard.onrender.com (source in `dashboard/`).
+- Live dashboard: https://mayankmajoka2000-tech.github.io/india-csr-spend-tracker/ (source in `dashboard/`).

@@ -31,7 +31,7 @@ LATEST = YEARS[-1]
 SECTORS = sorted(DF.sector.cat.categories)
 NON_GEO = {"PAN India", "PAN India (Central Funds)", "Not Mentioned"}
 VERSION = "2.0.0"
-DASHBOARD_URL = "https://india-csr-dashboard.onrender.com"
+DASHBOARD_URL = "https://mayankmajoka2000-tech.github.io/india-csr-spend-tracker/"
 GITHUB_URL = "https://github.com/mayankmajoka2000-tech/india-csr-spend-tracker"
 SOURCE = {
     "publisher": "Ministry of Corporate Affairs, Government of India",
